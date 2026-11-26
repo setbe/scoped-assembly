@@ -1,0 +1,14 @@
+// A .sah file is imported once, even when listed twice.
+#include "device.sah"
+#include "./device.sah"
+
+.section .text.boot, "ax"
+.global _start
+reg u64 device_address @x0
+
+_start:
+    mov device_address, #DEVICE_BASE
+wait_ready:
+    ldr @w1, [device_address, Device.status]
+    tbz @w1, #DeviceStatus.ready.shift, wait_ready
+    ldr @w2, [device_address, Device.data]

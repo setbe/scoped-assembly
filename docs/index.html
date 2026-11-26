@@ -40,6 +40,7 @@
           <tr><td>End or rename a variable</td><td><code>forget address</code> or <code>rename address -&gt; end_address</code></td></tr>
           <tr><td>End all local lifetimes</td><td>Put <code>{</code> and <code>}</code> on their own lines</td></tr>
           <tr><td>Include another SA file</td><td><code>#include "child.sa"</code></td></tr>
+          <tr><td>Import shared compile-time declarations</td><td><code>#include "device.sah"</code> once per program</td></tr>
           <tr><td>Use a parent file's register variable</td><td>Put <code>extern u64 error_code</code> at the start of the included file</td></tr>
           <tr><td>Call a local subroutine</td><td><code>bl foo</code>, then <code>foo:</code> ... <code>ret</code> in the same scope</td></tr>
           <tr><td>Describe fields</td><td><code>struct Header:</code> for byte offsets, <code>bits Flags : u32:</code> for bits</td></tr>
@@ -122,7 +123,26 @@ reg u64 error_code @x0
 extern u64 error_code
 mov error_code, #0
 </code></pre>
-      <p><code>#include</code> inserts a file at that point. Its path is relative to the file containing the directive. Nested includes work; missing files and include cycles are errors. An included file may contain only part of a block. An <code>extern</code> declaration at its start describes a variable that must already be active at the include site, with the same name and width.</p>
+      <p>A <code>.sa</code> include inserts source at that point, every time it is included. Its path is relative to the file containing the directive. Nested includes work; missing files and include cycles are errors. An included <code>.sa</code> file may contain only part of a block. An <code>extern</code> declaration at its start describes a variable that must already be active at the include site, with the same name and width.</p>
+<pre><code>// device.sah
+const DEVICE_BASE = 0x1000
+struct Device:
+    status: u32
+END Device
+bits DeviceStatus : u32:
+    ready: 0
+END DeviceStatus
+assert offsetof(Device.status) == 0
+
+// main.sa
+#include "device.sah"
+#include "./device.sah"  // Same file: imported once
+mov @x0, #DEVICE_BASE
+ldr @w1, [@x0, Device.status]
+tbz @w1, #DeviceStatus.ready.shift, wait_ready
+wait_ready:
+</code></pre>
+      <p>A <code>.sah</code> header contains only <code>const</code>, <code>struct</code>, <code>bits</code>, <code>assert</code>, comments, and includes of other <code>.sah</code> headers. It cannot contain instructions, labels, register variables, GAS directives or macros, or <code>.sa</code> includes. Each header is imported once for the whole root program, even through multiple include paths. Its declarations are available throughout that program, including before the include line or outside its braces. No header line appears in the generated GAS file. Check a header alone with <code>build/scoped-asm device.sah --check</code>.</p>
       <p>Check an included file alone with <code>build/scoped-asm handlers.sa --check --fragment</code>. This helps the editor, but actual physical register assignments come from checking the whole tree starting at <code>main.sa</code>. Names beginning with two underscores, such as <code>__kernel_start</code>, are reserved for linker script symbols and cannot be declared as SA register variables.</p>
     </section>
 

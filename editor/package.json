@@ -1,14 +1,14 @@
 {
   "name": "scoped-assembly",
   "displayName": "Scoped Assembly",
-  "description": "Transpiler-backed editing for Scoped Assembly (.sa)",
-  "version": "0.10.0",
+  "description": "Transpiler-backed editing for Scoped Assembly (.sa and .sah)",
+  "version": "0.11.0",
   "publisher": "scoped-assembly",
   "engines": { "vscode": "^1.75.0" },
   "main": "./extension.js",
   "activationEvents": ["onLanguage:scoped-assembly", "onCommand:scopedAssembly.previewGas", "onCommand:scopedAssembly.showLifetimes", "onCommand:scopedAssembly.showRegisters"],
   "contributes": {
-    "languages": [{ "id": "scoped-assembly", "aliases": ["Scoped Assembly", "SA"], "extensions": [".sa"], "configuration": "./language-configuration.json" }],
+    "languages": [{ "id": "scoped-assembly", "aliases": ["Scoped Assembly", "SA"], "extensions": [".sa", ".sah"], "configuration": "./language-configuration.json" }],
     "grammars": [{ "language": "scoped-assembly", "scopeName": "source.scoped-assembly", "path": "./syntaxes/scoped-assembly.tmLanguage.json" }],
     "snippets": [{ "language": "scoped-assembly", "path": "./snippets/scoped-assembly.code-snippets" }],
     "commands": [

@@ -37,6 +37,7 @@ uninstall:
 -include $(wildcard *.s.d examples/*.s.d)
 
 test: build/scoped-asm
+	python3 tests/test_headers.py build/scoped-asm
 	python3 tests/test_examples.py build/scoped-asm
 	python3 tests/test_physical_instructions.py build/scoped-asm
 	python3 tests/test_constants_layouts.py build/scoped-asm

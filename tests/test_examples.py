@@ -18,6 +18,7 @@ class Examples(unittest.TestCase):
     def test_documented_programs(self):
         paths = sorted(ROOT.glob("examples/*.sa"))
         paths.append(ROOT / "examples/includes/main.sa")
+        paths.append(ROOT / "examples/headers/main.sa")
         with tempfile.TemporaryDirectory() as tmp:
             for index, path in enumerate(paths):
                 with self.subTest(path=path.relative_to(ROOT)):
@@ -49,6 +50,13 @@ class Examples(unittest.TestCase):
         result = subprocess.run(
             [str(SA), str(ROOT / "examples/system_registers.sa"),
              "--check", "--target-el=el2"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_header_can_be_checked_directly(self):
+        result = subprocess.run(
+            [str(SA), str(ROOT / "examples/headers/device.sah"), "--check"],
             capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)

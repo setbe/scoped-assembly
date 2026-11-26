@@ -42,6 +42,7 @@ struct Options {
 void usage(std::ostream &out) {
     out << "usage: scoped-asm INPUT.sa -o OUTPUT.s [--arch=aarch64] [--annotate]\n"
            "       scoped-asm INPUT.sa --check [--arch=aarch64]\n"
+           "       scoped-asm HEADER.sah --check [--arch=aarch64]\n"
            "       [--diagnostics=json] [--source-stdin] [--fragment] [--report-format=text|json]\n"
            "       [--report-registers|--report-lifetimes|--report-layout|--report-cfg]\n"
            "       [--report-instructions|--report-macros|--report-symbols]\n"
@@ -49,6 +50,7 @@ void usage(std::ostream &out) {
            "       [--emit-source-map] [--source-map FILE] [--depfile FILE]\n"
            "       [--allocation-budget N] [--target-el=el0|el1|el2|el3]\n"
            "SA transpiles .sa source to AArch64 GNU Assembler source.\n"
+           ".sah headers contribute compile-time declarations and emit no GAS text.\n"
            "Use --check to validate a file without writing output.\n";
 }
 
@@ -57,7 +59,7 @@ Options options(int argc, char **argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help" || arg == "-h") { usage(std::cout); std::exit(0); }
-        if (arg == "--version") { std::cout << "scoped-asm 0.10.0 - Scoped Assembly transpiler\n"; std::exit(0); }
+        if (arg == "--version") { std::cout << "scoped-asm 0.11.0 - Scoped Assembly transpiler\n"; std::exit(0); }
         if (arg == "--check") { out.check = true; continue; }
         if (arg == "--source-stdin") { out.source_stdin = true; continue; }
         if (arg == "--fragment") { out.fragment = true; continue; }
@@ -137,8 +139,9 @@ Options options(int argc, char **argv) {
     if (out.input.empty()) throw std::runtime_error("missing input file");
     if (out.fragment && !out.check)
         throw std::runtime_error("--fragment requires --check; unresolved externs cannot be emitted");
-    if (std::filesystem::path(out.input).extension() != ".sa")
-        throw std::runtime_error("input file must have .sa extension");
+    const auto input_extension = std::filesystem::path(out.input).extension();
+    if (input_extension != ".sa" && input_extension != ".sah")
+        throw std::runtime_error("input file must have .sa or .sah extension");
     if (out.check && !out.output.empty())
         throw std::runtime_error("--check does not write an output file");
     if (!out.check && out.output.empty()) throw std::runtime_error("missing -o OUTPUT.s");

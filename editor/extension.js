@@ -154,7 +154,7 @@ function activate(context) {
   }
 
   if (typeof vscode.workspace.createFileSystemWatcher === 'function') {
-    const watcher = vscode.workspace.createFileSystemWatcher('**/*.sa');
+    const watcher = vscode.workspace.createFileSystemWatcher('**/*.{sa,sah}');
     context.subscriptions.push(watcher, watcher.onDidChange(invalidateRoots),
       watcher.onDidCreate(invalidateRoots), watcher.onDidDelete(invalidateRoots));
   }
