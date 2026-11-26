@@ -61,7 +61,7 @@ class FeatureTests(unittest.TestCase):
                 self.assertIn('extension/lifetimes_markup.js', names)
                 self.assertIn('extension/media/lifetimes.js', names)
                 self.assertIn('extension/media/lifetimes.css', names)
-                transpiler_name = 'sa.exe' if os.name == 'nt' else 'sa'
+                transpiler_name = 'scoped-asm.exe' if os.name == 'nt' else 'scoped-asm'
                 packaged_transpiler = 'extension/bin/' + transpiler_name
                 self.assertIn(packaged_transpiler, names)
                 self.assertTrue(archive.getinfo(packaged_transpiler).external_attr >> 16 & 0o111)
@@ -70,7 +70,7 @@ class FeatureTests(unittest.TestCase):
                 transpiler_copy.chmod(0o755)
                 version = subprocess.run([str(transpiler_copy), '--version'], capture_output=True, text=True)
                 self.assertEqual(version.returncode, 0, version.stderr)
-                self.assertIn('sa 0.9.16', version.stdout)
+                self.assertIn('scoped-asm 0.10.0', version.stdout)
                 package = json.loads(archive.read('extension/package.json'))
                 self.assertEqual(package['contributes']['languages'][0]['id'], 'scoped-assembly')
                 self.assertEqual(package['contributes']['languages'][0]['extensions'], ['.sa'])

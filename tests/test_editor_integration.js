@@ -13,11 +13,11 @@ let virtualProvider;
 let lifetimeView;
 let onOpenDocument;
 const noop = () => ({ dispose() {} });
-const file = '/tmp/sa-m9-editor-unsaved.sa';
-const staged = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-m9-editor-'));
+const file = '/tmp/scoped-asm-editor-unsaved.sa';
+const staged = fs.mkdtempSync(path.join(os.tmpdir(), 'scoped-asm-editor-'));
 fs.mkdirSync(path.join(staged, 'bin'));
-fs.copyFileSync(path.resolve(__dirname, '../build/sa'), path.join(staged, 'bin/sa'));
-fs.chmodSync(path.join(staged, 'bin/sa'), 0o755);
+fs.copyFileSync(path.resolve(__dirname, '../build/scoped-asm'), path.join(staged, 'bin/scoped-asm'));
+fs.chmodSync(path.join(staged, 'bin/scoped-asm'), 0o755);
 const document = {
   uri: { fsPath: file, scheme: 'file' }, languageId: 'scoped-assembly', version: 1,
   text: 'reg u64 value\nmov value, #1\ncmp :u32:value, #1\n',

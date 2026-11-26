@@ -82,7 +82,7 @@ def main():
     for entry in FILES:
         if not (EDITOR / entry).is_file():
             raise FileNotFoundError(entry)
-    transpiler_name = 'sa.exe' if sys.platform == 'win32' else 'sa'
+    transpiler_name = 'scoped-asm.exe' if sys.platform == 'win32' else 'scoped-asm'
     transpiler = ROOT / 'build' / transpiler_name
     if not transpiler.is_file():
         raise FileNotFoundError(f'build the SA transpiler first: {transpiler}')

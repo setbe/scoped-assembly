@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
-project(ScopedAssembly VERSION 0.9.16 LANGUAGES CXX)
+project(ScopedAssembly VERSION 0.10.0 LANGUAGES CXX)
 
-add_executable(sa
+add_executable(scoped-asm
     src/main.cpp
     src/source.cpp
     src/includes.cpp
@@ -13,8 +13,9 @@ add_executable(sa
     src/controlflow.cpp
     src/tooling.cpp
     src/gas_macros.cpp)
-target_compile_features(sa PRIVATE cxx_std_20)
-target_include_directories(sa PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(scoped-asm PRIVATE cxx_std_20)
+target_include_directories(scoped-asm PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+install(TARGETS scoped-asm RUNTIME DESTINATION bin)
 
 # From a parent project: sa_add_assembly(my_boot boot.sa [boot.s]).
 # The generated target depends on the transpiler and its source file.
@@ -30,8 +31,8 @@ function(sa_add_assembly target input)
     endif()
     add_custom_command(
         OUTPUT "${output}"
-        COMMAND "$<TARGET_FILE:sa>" "${source}" -o "${output}" --depfile "${output}.d"
-        DEPENDS sa "${source}"
+        COMMAND "$<TARGET_FILE:scoped-asm>" "${source}" -o "${output}" --depfile "${output}.d"
+        DEPENDS scoped-asm "${source}"
         DEPFILE "${output}.d"
         VERBATIM)
     add_custom_target("${target}" DEPENDS "${output}")

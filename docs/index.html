@@ -32,8 +32,8 @@
       <table>
         <thead><tr><th>What you want</th><th>What to write</th></tr></thead>
         <tbody>
-          <tr><td>Transpile a file</td><td><code>build/sa main.sa -o main.s</code></td></tr>
-          <tr><td>Check without output</td><td><code>build/sa main.sa --check</code></td></tr>
+          <tr><td>Transpile a file</td><td><code>build/scoped-asm main.sa -o main.s</code></td></tr>
+          <tr><td>Check without output</td><td><code>build/scoped-asm main.sa --check</code></td></tr>
           <tr><td>Name a register</td><td><code>reg u64 address</code>, then <code>mov address, @x0</code></td></tr>
           <tr><td>Choose a physical register</td><td><code>reg u64 error_code @x0</code></td></tr>
           <tr><td>Use another width of the same register</td><td><code>:u32:address</code> or <code>:u64:address</code></td></tr>
@@ -43,7 +43,7 @@
           <tr><td>Use a parent file's register variable</td><td>Put <code>extern u64 error_code</code> at the start of the included file</td></tr>
           <tr><td>Call a local subroutine</td><td><code>bl foo</code>, then <code>foo:</code> ... <code>ret</code> in the same scope</td></tr>
           <tr><td>Describe fields</td><td><code>struct Header:</code> for byte offsets, <code>bits Flags : u32:</code> for bits</td></tr>
-          <tr><td>Inspect register allocation</td><td><code>build/sa main.sa --check --report-registers</code></td></tr>
+          <tr><td>Inspect register allocation</td><td><code>build/scoped-asm main.sa --check --report-registers</code></td></tr>
         </tbody>
       </table>
       <p class="note">In SA, <code>#</code> introduces an immediate value or the <code>#include</code> directive. Use <code>// ...</code> or <code>/* ... */</code> for comments.</p>
@@ -71,7 +71,7 @@ _start:
 }
 </code></pre>
       <p><code>reg</code>, braces and <code>forget</code> add no machine instructions. SA inserts no hidden moves, spills or stack operations. It does not remove unused instructions. Supported instructions stay in source order. GNU Assembler may later expand its own macros or pseudoinstructions.</p>
-      <p>Run <code>make</code>, then <code>build/sa main.sa --check</code> for validation or <code>build/sa main.sa -o main.s</code> for GAS. Use <code>--target-el=el2</code> to check access to selected system registers against an asserted exception level.</p>
+      <p>Run <code>make</code>, then <code>build/scoped-asm main.sa --check</code> for validation or <code>build/scoped-asm main.sa -o main.s</code> for GAS. Run <code>make install</code> to place the <code>scoped-asm</code> command in <code>/usr/local/bin</code>; use <code>make uninstall</code> to remove it. Both commands accept <code>PREFIX</code> for another installation location. Use <code>--target-el=el2</code> to check access to selected system registers against an asserted exception level.</p>
     </section>
 
     <section id="registers">
@@ -123,7 +123,7 @@ extern u64 error_code
 mov error_code, #0
 </code></pre>
       <p><code>#include</code> inserts a file at that point. Its path is relative to the file containing the directive. Nested includes work; missing files and include cycles are errors. An included file may contain only part of a block. An <code>extern</code> declaration at its start describes a variable that must already be active at the include site, with the same name and width.</p>
-      <p>Check an included file alone with <code>build/sa handlers.sa --check --fragment</code>. This helps the editor, but actual physical register assignments come from checking the whole tree starting at <code>main.sa</code>. Names beginning with two underscores, such as <code>__kernel_start</code>, are reserved for linker script symbols and cannot be declared as SA register variables.</p>
+      <p>Check an included file alone with <code>build/scoped-asm handlers.sa --check --fragment</code>. This helps the editor, but actual physical register assignments come from checking the whole tree starting at <code>main.sa</code>. Names beginning with two underscores, such as <code>__kernel_start</code>, are reserved for linker script symbols and cannot be declared as SA register variables.</p>
     </section>
 
     <section id="data">
@@ -164,16 +164,16 @@ tbnz @w0, #Flags.busy.shift, .Lbusy
       <h2>7. Use the tools</h2>
 <pre><code>make
 make test
-build/sa main.sa --check --diagnostics=json
-build/sa main.sa --check --report-registers
-build/sa main.sa --check --report-lifetimes
-build/sa main.sa --check --semantic-json result.json
-build/sa main.sa -o main.s --emit-source-map
+build/scoped-asm main.sa --check --diagnostics=json
+build/scoped-asm main.sa --check --report-registers
+build/scoped-asm main.sa --check --report-lifetimes
+build/scoped-asm main.sa --check --semantic-json result.json
+build/scoped-asm main.sa -o main.s --emit-source-map
 make vsix
 </code></pre>
       <p>Errors identify the file, line, column, and diagnostic code, then suggest what to try next. <code>--diagnostics=json</code> provides the same information for editors. Reports are text by default; add <code>--report-format=json</code> for JSON. Other reports include <code>--report-layout</code>, <code>--report-cfg</code>, <code>--report-instructions</code>, <code>--report-macros</code>, and <code>--report-symbols</code>. <code>--semantic-json</code> gathers the analysis in one document. <code>--source-map</code> or <code>--emit-source-map</code> connects GAS lines to their SA source.</p>
       <p>The VS Code/VSCodium extension lives in <code>editor/</code>. <code>make vsix</code> creates <code>dist/scoped-assembly.vsix</code> with a transpiler built for the current machine. Its commands are <strong>Preview generated GAS</strong>, <strong>Show lifetimes</strong>, and <strong>Show register allocation</strong>. Open the root <code>main.sa</code> and save included files to see verified physical register assignments. If the whole program cannot be checked, the extension explains why instead of presenting a fragment's guessed assignment as final.</p>
-      <p>Set <code>scopedAssembly.transpilerPath</code> to point to a specific executable. Otherwise, the extension tries the workspace's <code>build/sa</code>, its bundled <code>sa</code>, then <code>sa</code> on <code>PATH</code>. For Make, use <code>make sa-transpile SA_INPUT=main.sa SA_OUTPUT=main.s</code>. For CMake, use <code>sa_add_assembly(target input [output])</code>.</p>
+      <p>Set <code>scopedAssembly.transpilerPath</code> to point to a specific executable. Otherwise, the extension tries the workspace's <code>build/scoped-asm</code>, its bundled <code>scoped-asm</code>, then <code>scoped-asm</code> on <code>PATH</code>. For Make, use <code>make sa-transpile SA_INPUT=main.sa SA_OUTPUT=main.s</code>. For CMake, use <code>sa_add_assembly(target input [output])</code>.</p>
     </section>
   </main>
 </body>

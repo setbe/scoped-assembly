@@ -16,12 +16,12 @@ function transpilerFor(document, extensionPath) {
   if (setting) return setting;
   const folder = vscode.workspace.getWorkspaceFolder(document.uri);
   if (folder) {
-    const local = path.join(folder.uri.fsPath, 'build', 'sa');
+    const local = path.join(folder.uri.fsPath, 'build', 'scoped-asm');
     if (fs.existsSync(local)) return local;
   }
-  const bundled = path.join(extensionPath, 'bin', process.platform === 'win32' ? 'sa.exe' : 'sa');
+  const bundled = path.join(extensionPath, 'bin', process.platform === 'win32' ? 'scoped-asm.exe' : 'scoped-asm');
   if (fs.existsSync(bundled)) return bundled;
-  return 'sa';
+  return 'scoped-asm';
 }
 
 function isMain(document) {

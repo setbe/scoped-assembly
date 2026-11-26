@@ -11,6 +11,8 @@ end. It checks supported instruction forms, operand widths, initialization,
 control flow, register allocation, layouts, and compile-time assertions. It
 does not insert moves, spills, stack operations, or calling conventions.
 GNU Assembler handles the emitted source; assembling and linking are separate.
+The command is `scoped-asm` after installation or `build/scoped-asm` in this
+checkout.
 
 ```asm
 .section .text.boot, "ax"
@@ -76,11 +78,17 @@ output.
 
 ```sh
 make -j8
-build/sa examples/loop.sa --check
-build/sa examples/loop.sa -o loop.s
+build/scoped-asm examples/loop.sa --check
+build/scoped-asm examples/loop.sa -o loop.s
 aarch64-none-elf-as loop.s -o loop.o
 make test
 ```
+
+`make install` installs `scoped-asm` to `/usr/local/bin` and replaces an older
+copy at that path. Choose another location with `PREFIX`, for example
+`make install PREFIX="$HOME/.local"`; ensure its `bin` directory is on
+`PATH`. Use the same `PREFIX` with `make uninstall` to remove that executable.
+`DESTDIR` can stage either operation under another root.
 
 `--check` validates without writing GAS. `--report-registers`,
 `--report-lifetimes`, and `--report-cfg` explain SA's analysis;

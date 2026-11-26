@@ -40,8 +40,8 @@ struct Options {
 };
 
 void usage(std::ostream &out) {
-    out << "usage: sa INPUT.sa -o OUTPUT.s [--arch=aarch64] [--annotate]\n"
-           "       sa INPUT.sa --check [--arch=aarch64]\n"
+    out << "usage: scoped-asm INPUT.sa -o OUTPUT.s [--arch=aarch64] [--annotate]\n"
+           "       scoped-asm INPUT.sa --check [--arch=aarch64]\n"
            "       [--diagnostics=json] [--source-stdin] [--fragment] [--report-format=text|json]\n"
            "       [--report-registers|--report-lifetimes|--report-layout|--report-cfg]\n"
            "       [--report-instructions|--report-macros|--report-symbols]\n"
@@ -57,7 +57,7 @@ Options options(int argc, char **argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help" || arg == "-h") { usage(std::cout); std::exit(0); }
-        if (arg == "--version") { std::cout << "sa 0.9.16 - Scoped Assembly transpiler\n"; std::exit(0); }
+        if (arg == "--version") { std::cout << "scoped-asm 0.10.0 - Scoped Assembly transpiler\n"; std::exit(0); }
         if (arg == "--check") { out.check = true; continue; }
         if (arg == "--source-stdin") { out.source_stdin = true; continue; }
         if (arg == "--fragment") { out.fragment = true; continue; }

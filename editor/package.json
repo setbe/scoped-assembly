@@ -2,7 +2,7 @@
   "name": "scoped-assembly",
   "displayName": "Scoped Assembly",
   "description": "Transpiler-backed editing for Scoped Assembly (.sa)",
-  "version": "0.9.16",
+  "version": "0.10.0",
   "publisher": "scoped-assembly",
   "engines": { "vscode": "^1.75.0" },
   "main": "./extension.js",
@@ -24,7 +24,7 @@
     "configuration": {
       "title": "Scoped Assembly",
       "properties": {
-        "scopedAssembly.transpilerPath": { "type": "string", "default": "", "description": "Path to the SA transpiler. When empty, the extension tries workspace build/sa, its bundled sa, then sa on PATH." },
+        "scopedAssembly.transpilerPath": { "type": "string", "default": "", "description": "Path to the Scoped Assembly transpiler. When empty, the extension tries workspace build/scoped-asm, its bundled scoped-asm, then scoped-asm on PATH." },
         "scopedAssembly.diagnosticDelay": { "type": "number", "default": 250, "minimum": 0, "description": "Delay in milliseconds before checking changed source." }
       }
     }

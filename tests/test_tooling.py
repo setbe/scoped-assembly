@@ -218,6 +218,39 @@ forget value
             self.assertIn(str(path), depfile)
             self.assertIn(str(included), depfile)
 
+    def test_make_install_updates_and_uninstalls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = pathlib.Path(tmp) / "prefix"
+            executable = prefix / "bin" / "scoped-asm"
+            executable.parent.mkdir(parents=True)
+            executable.write_text("old version\n")
+
+            command = ["make", "-C", str(ROOT), "PREFIX=" + str(prefix)]
+            for _ in range(2):
+                result = subprocess.run(command + ["install"], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(executable.read_bytes(), SA.read_bytes())
+                version = subprocess.run([str(executable), "--version"],
+                                         capture_output=True, text=True)
+                self.assertEqual(version.returncode, 0, version.stderr)
+                self.assertIn("scoped-asm 0.10.0", version.stdout)
+
+            result = subprocess.run(command + ["uninstall"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(executable.exists())
+            result = subprocess.run(command + ["uninstall"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            staged = pathlib.Path(tmp) / "staged"
+            staged_executable = staged / "usr" / "bin" / "scoped-asm"
+            staged_command = ["make", "-C", str(ROOT), "PREFIX=/usr", "DESTDIR=" + str(staged)]
+            result = subprocess.run(staged_command + ["install"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(staged_executable.exists())
+            result = subprocess.run(staged_command + ["uninstall"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(staged_executable.exists())
+
     @unittest.skipUnless(CMAKE, "CMake required")
     def test_cmake_integration(self):
         with tempfile.TemporaryDirectory() as tmp:

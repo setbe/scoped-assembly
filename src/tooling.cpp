@@ -385,7 +385,7 @@ static std::string_view diagnostic_help(std::string_view code) {
     if (code == "SA_CALL_CONTRACT_REQUIRED") return "Use one direct bl to a label in the same scope, then plain ret in that subroutine. Nested calls and multiple call sites are not supported yet.";
     if (code == "SA_RETURN_ADDRESS_CLOBBER") return "Keep x30 unchanged between bl and ret. Use another physical register for the value.";
     if (code == "SA_CONTROL_FLOW_CONTRACT") return "Indirect br and blr need target contracts that SA does not support yet. Use a direct branch or call.";
-    if (code == "SA_CLI") return "Run sa --help for accepted options and example commands.";
+    if (code == "SA_CLI") return "Run scoped-asm --help for accepted options and example commands.";
     return {};
 }
 
@@ -436,7 +436,7 @@ std::string diagnostic_text(const Diagnostic &d, std::string_view fallback_path)
 }
 
 std::string source_map_json(const ToolingModel &model) {
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("sa 0.9.16")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.10.0")},
                    {"source", json_string(model.input_path)}, {"output", json_string(model.output_path)},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
@@ -459,7 +459,7 @@ std::string semantic_json(const ToolingModel &model) {
                                              "instructions", "macros", "symbols"};
     std::vector<std::pair<std::string, Json>> report_fields;
     for (const auto &name : sections) report_fields.emplace_back(name, section(model, name));
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("sa 0.9.16")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.10.0")},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
                    {"targetEL", model.target_el < 0 ? "null" : number(model.target_el)},
