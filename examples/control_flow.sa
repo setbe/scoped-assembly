@@ -1,0 +1,26 @@
+// The named NZCV result belongs to the comparison that produced it.
+.section .text.boot, "ax"
+.global _start
+entry _start:
+    reg u64 count @x0 in
+    reg u64 limit @x1 in
+END _start
+
+reg u64 total
+mov total, #0
+scope counting:
+    again:
+    cmp count, limit -> bounds
+    b.hs bounds, done
+    add total, total, count
+    add count, count, #1
+    b again
+    done:
+    tbz total, #0, even
+    mov @x2, #1
+    b finished
+    even:
+    mov @x2, #0
+    finished:
+END counting
+str total, [@sp]

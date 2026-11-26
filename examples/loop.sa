@@ -1,0 +1,6 @@
+.section .text.boot
+.global _start
+_start:
+    add @x0, @x0, #1
+    cmp @x0, #4095
+    b.ne _start

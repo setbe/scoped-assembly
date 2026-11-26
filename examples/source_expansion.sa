@@ -1,0 +1,30 @@
+// SA expands these constructs before checking the resulting instructions.
+const u64 PAGE_SIZE = 4096
+assert is_power_of_two(PAGE_SIZE)
+
+macro align_down(value, alignment):
+    and value, value, #~(alignment - 1)
+END align_down
+
+macro increment(value):
+    reg u64 delta
+    mov delta, #1
+    add value, value, delta
+END increment
+
+.section .text.boot, "ax"
+.global _start
+_start:
+reg u64 address @x0
+mov address, #8192
+align_down(address, PAGE_SIZE)
+increment(address)
+increment(address) // Each expansion gets its own delta.
+
+enable if PAGE_SIZE == 4096:
+    mov @x1, #12
+else:
+    mov @x1, #14
+
+repeat i in 0..4:
+    str @xzr, [@sp, #(i * 8)]

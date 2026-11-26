@@ -1,0 +1,53 @@
+const PAGE_SHIFT = 14
+const u64 PAGE_SIZE = 1 << PAGE_SHIFT
+const PAGE_MASK = PAGE_SIZE - 1
+
+struct point:
+    x: u32
+    y: u32
+END point
+
+struct rectangle align 16:
+    begin: point
+    end: point
+END rectangle
+
+struct process:
+    id: u32
+    flags: u32
+    pc: u64
+    sp: u64
+    ttbr: u64
+END process
+
+struct table packed align 8:
+    header: u8
+    padding: u8[3]
+    items: point[2] align 4 offset 4
+END table
+
+assert PAGE_SIZE == 16384
+assert PAGE_MASK == 16383
+assert sizeof(process) == 32
+assert alignof(process) == 8
+assert offsetof(process.sp) == 16
+assert sizeof(process.id) == 4
+assert sizeof(rectangle) == 16
+assert alignof(rectangle) == 16
+assert rectangle.end.y == 12
+assert sizeof(table) == 24
+assert alignof(table) == 8
+assert offsetof(table.items[1].y) == 16
+assert is_power_of_two(PAGE_SIZE)
+
+.section .text.boot
+.global _start
+_start:
+    ldr @w0, [@x1, rectangle.end.y]
+    ldr @x2, [@x3, process.sp]
+    add @x4, @x4, #PAGE_SIZE
+    str @w5, [@x6, #offsetof(rectangle.end.y)]
+    b _start
+.section .rodata
+    .word sizeof(process), PAGE_MASK
+    .quad PAGE_SIZE * 2

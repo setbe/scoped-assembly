@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scoped Assembly in 10 minutes</title>
+  <style>
+    body { max-width: 76ch; margin: 0 auto; padding: 2rem 1.25rem 5rem; color: #20242a; background: #fff; font: 17px/1.6 system-ui, sans-serif; }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { margin-bottom: .25rem; }
+    h2 { margin-top: 2.5rem; border-bottom: 1px solid #ddd; padding-bottom: .3rem; }
+    a { color: #0756a8; }
+    pre { overflow-x: auto; padding: 1rem; background: #f3f5f7; border-radius: .35rem; line-height: 1.45; }
+    code { font: .92em/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    :not(pre) > code { background: #f3f5f7; padding: .1em .25em; border-radius: .2em; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .45rem .6rem; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+    nav a { margin-right: 1rem; }
+    .lead { color: #4b5563; font-size: 1.1rem; }
+    .note { border-left: 3px solid #4884bd; padding-left: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Scoped Assembly in 10 minutes</h1>
+    <p class="lead">You write the AArch64 instructions. Scoped Assembly (SA) lets you name register values, checks how you use them, and turns <code>.sa</code> files into GNU Assembler <code>.s</code> files.</p>
+  </header>
+
+  <main>
+    <section id="cheat-sheet">
+      <h2>Cheat sheet</h2>
+      <table>
+        <thead><tr><th>What you want</th><th>What to write</th></tr></thead>
+        <tbody>
+          <tr><td>Transpile a file</td><td><code>build/sa main.sa -o main.s</code></td></tr>
+          <tr><td>Check without output</td><td><code>build/sa main.sa --check</code></td></tr>
+          <tr><td>Name a register</td><td><code>reg u64 address</code>, then <code>mov address, @x0</code></td></tr>
+          <tr><td>Choose a physical register</td><td><code>reg u64 error_code @x0</code></td></tr>
+          <tr><td>Use another width of the same register</td><td><code>:u32:address</code> or <code>:u64:address</code></td></tr>
+          <tr><td>End or rename a variable</td><td><code>forget address</code> or <code>rename address -&gt; end_address</code></td></tr>
+          <tr><td>End all local lifetimes</td><td>Put <code>{</code> and <code>}</code> on their own lines</td></tr>
+          <tr><td>Include another SA file</td><td><code>#include "child.sa"</code></td></tr>
+          <tr><td>Use a parent file's register variable</td><td>Put <code>extern u64 error_code</code> at the start of the included file</td></tr>
+          <tr><td>Call a local subroutine</td><td><code>bl foo</code>, then <code>foo:</code> ... <code>ret</code> in the same scope</td></tr>
+          <tr><td>Describe fields</td><td><code>struct Header:</code> for byte offsets, <code>bits Flags : u32:</code> for bits</td></tr>
+          <tr><td>Inspect register allocation</td><td><code>build/sa main.sa --check --report-registers</code></td></tr>
+        </tbody>
+      </table>
+      <p class="note">In SA, <code>#</code> introduces an immediate value or the <code>#include</code> directive. Use <code>// ...</code> or <code>/* ... */</code> for comments.</p>
+    </section>
+
+    <nav aria-label="Page sections">
+      <a href="#first-program">Start</a><a href="#registers">Registers</a><a href="#calls">Calls</a><a href="#files">Files</a><a href="#data">Data</a><a href="#assembly">Assembly</a><a href="#tools">Tools</a>
+    </nav>
+
+    <section id="first-program">
+      <h2>1. Start with one file</h2>
+      <p>SA is a source-to-source transpiler. It reads <code>.sa</code>, checks the AArch64 forms it understands, and writes <code>.s</code> for GNU Assembler. Assembly and linking are separate steps.</p>
+<pre><code>.section .text.boot, "ax"
+.global _start
+
+reg u64 error_code @x0
+{
+reg u64 dtb
+_start:
+    mov dtb, @x0
+    mov error_code, #0
+    b .Ldone
+.Ldone:
+    wfi
+}
+</code></pre>
+      <p><code>reg</code>, braces and <code>forget</code> add no machine instructions. SA inserts no hidden moves, spills or stack operations. It does not remove unused instructions. Supported instructions stay in source order. GNU Assembler may later expand its own macros or pseudoinstructions.</p>
+      <p>Run <code>make</code>, then <code>build/sa main.sa --check</code> for validation or <code>build/sa main.sa -o main.s</code> for GAS. Use <code>--target-el=el2</code> to check access to selected system registers against an asserted exception level.</p>
+    </section>
+
+    <section id="registers">
+      <h2>2. Work with registers</h2>
+      <p><code>@x0</code> and <code>@w0</code> are two widths of the same physical register. <code>@sp</code> names the stack pointer. <code>@xzr</code> and <code>@wzr</code> name the zero register. A variable declared with <code>reg u64 value</code> starts uninitialized: write it before reading it. To select a physical register, write <code>reg u64 value @x19</code>.</p>
+<pre><code>reg u64 total
+mov total, #0
+add total, total, #1
+str :u32:total, [@sp]
+forget total
+</code></pre>
+      <p><code>:u32:total</code> selects the <code>wN</code> view even though <code>total</code> was declared as <code>u64</code>. A write to <code>wN</code> clears the upper half of <code>xN</code>. This syntax chooses a register width; it does not convert a value.</p>
+      <p><code>rename old -&gt; new</code> changes a name without moving its value. <code>forget a, b</code> ends both lifetimes without clearing either physical register. Variables declared inside braces end at the closing brace or when control leaves the block. <code>reserve @x3</code> prevents automatic allocation from choosing <code>x3</code> in its scope.</p>
+      <p>Two names may use one physical register when their <em>values</em> are not needed at the same time. A variable's name can remain active after its last written value becomes dead. A variable fixed to <code>@xN</code> owns that register until its lifetime ends.</p>
+      <p>At branches, SA checks that each read has a value on every incoming path. A branch cannot enter a nested scope from outside. An <code>entry name:</code> block can describe an incoming value such as <code>reg u64 argument @x0 in</code>. To name an NZCV result, write <code>cmp a, b -&gt; checked</code> and later <code>b.lo checked, too_small</code>.</p>
+    </section>
+
+    <section id="calls">
+      <h2>3. Call a local subroutine</h2>
+<pre><code>reg u64 a
+reg u64 b
+
+bl foo
+str a, [@sp]
+str b, [@sp, #8]
+b done
+
+foo:
+    mov a, #0
+    mov b, #1
+    ret
+
+done:
+    wfi
+</code></pre>
+      <p><code>bl foo</code> writes the return address to <code>x30</code> and runs the instructions at <code>foo</code>. A plain <code>ret</code> returns to the instruction immediately after that <code>bl</code>. SA follows this path when checking initialization and allocating registers. The branch around <code>foo</code> keeps ordinary fallthrough from entering the subroutine.</p>
+      <p>Under the current call contract, the call and target label must be in the same lexical scope. Register variables used or declared by the subroutine must also belong to that scope. Each target may have only one <code>bl</code> instruction in the source; that instruction may execute more than once. Every path through the subroutine must stay in its body until <code>ret</code>, although loops are allowed. A reachable <code>ret</code> is required. Nested calls, two call sites for one target, indirect <code>blr</code>, <code>ret @xN</code>, and externally visible call targets are not supported by this contract.</p>
+      <p>SA chooses physical registers for automatic variables as usual. Bind a variable to <code>@xN</code> when its register number matters to your program. The return address must stay intact: SA keeps automatic values away from <code>x30</code> while it is needed, and rejects a fixed owner or explicit write that would overwrite it. There is no assumed ABI and no automatic save or restore. Opaque GAS macros are not checked for register effects, so you must keep their use of <code>x30</code> consistent with the return path.</p>
+    </section>
+
+    <section id="files">
+      <h2>4. Split a program into files</h2>
+<pre><code>// main.sa
+reg u64 error_code @x0
+#include "handlers.sa"
+
+// handlers.sa
+extern u64 error_code
+mov error_code, #0
+</code></pre>
+      <p><code>#include</code> inserts a file at that point. Its path is relative to the file containing the directive. Nested includes work; missing files and include cycles are errors. An included file may contain only part of a block. An <code>extern</code> declaration at its start describes a variable that must already be active at the include site, with the same name and width.</p>
+      <p>Check an included file alone with <code>build/sa handlers.sa --check --fragment</code>. This helps the editor, but actual physical register assignments come from checking the whole tree starting at <code>main.sa</code>. Names beginning with two underscores, such as <code>__kernel_start</code>, are reserved for linker script symbols and cannot be declared as SA register variables.</p>
+    </section>
+
+    <section id="data">
+      <h2>5. Describe constants, structures and bits</h2>
+<pre><code>const u64 PAGE_SIZE = 1 &lt;&lt; 14
+
+struct Header:
+    tag: u32
+    address: u64
+END Header
+
+bits Flags : u32:
+    busy: 3
+    mode: 4..6
+    mode.NORMAL = 2
+END Flags
+
+assert offsetof(Header.address) == 8
+ldr @w0, [@x1, #offsetof(Header.address)]
+tbnz @w0, #Flags.busy.shift, .Lbusy
+</code></pre>
+      <p><code>struct</code> computes byte offsets using alignment. Types include <code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code> and arrays <code>T[n]</code>. Layouts also support <code>packed</code>, <code>align</code> and an explicit <code>offset</code>. <code>sizeof(...)</code>, <code>alignof(...)</code> and <code>offsetof(...)</code> produce constants. A structure does not allocate memory by itself.</p>
+      <p><code>bits</code> describes bit ranges. Every field has <code>.shift</code>, <code>.width</code>, <code>.mask</code> and <code>.max</code>. A named value such as <code>mode.NORMAL</code> is unshifted; <code>mode.NORMAL.bits</code> places it within the field. Hover over a field in the extension to see these numbers or a structure field's byte offset. <code>bits</code> and <code>struct</code> types are always global, even when declared inside braces.</p>
+      <p>Constant expressions support arithmetic, comparison, logical, and bitwise operators. <code>assert</code> checks a condition during transpilation. An immediate range error means that the selected AArch64 instruction cannot encode the resulting number. SA will not add instructions to work around the limit.</p>
+    </section>
+
+    <section id="assembly">
+      <h2>6. Write assembly explicitly</h2>
+      <p>Recognized instructions include <code>mov</code>, <code>movz</code>, <code>movk</code>, <code>movn</code>, <code>add</code>, <code>adds</code>, <code>sub</code>, <code>subs</code>, <code>and</code>, <code>ands</code>, <code>orr</code>, <code>eor</code>, <code>bic</code>, <code>cmp</code>, <code>tst</code>, <code>rev</code>, <code>lsl</code>, <code>lsr</code>, <code>ubfx</code>, <code>adr</code>, <code>adrp</code>, <code>ldr</code>, <code>str</code>, <code>ldrb</code>, <code>strb</code>, <code>ldp</code>, <code>stp</code>, <code>csel</code>, <code>mrs</code>, <code>msr</code>, <code>isb</code>, <code>dsb</code>, <code>dmb</code>, <code>wfi</code>, <code>b</code>, <code>b.cond</code>, <code>bl</code>, <code>ret</code>, <code>cbz</code>, <code>cbnz</code>, <code>tbz</code>, and <code>tbnz</code>. SA checks specific operand forms, widths, and immediate ranges; it does not support every form of every listed instruction.</p>
+      <p>Supported GAS directives include <code>.section</code>, <code>.pushsection</code>, <code>.popsection</code>, <code>.global</code>, <code>.local</code>, <code>.weak</code>, <code>.type</code>, <code>.size</code>, <code>.balign</code>, <code>.byte</code>, <code>.hword</code>, <code>.word</code>, <code>.quad</code>, <code>.ascii</code>, <code>.asciz</code> and <code>.space</code>. System register names in <code>mrs</code> and <code>msr</code> also start with <code>@</code>, for example <code>@CurrentEL</code> or <code>@VBAR_EL2</code>. An SA variable may not have a system register's name, regardless of letter case.</p>
+      <h3>Two kinds of macros</h3>
+      <p>An SA macro, <code>macro name(args): ... END name</code>, expands before instruction checking. Each invocation gets fresh local names. <code>enable if expression:</code> selects source code, and <code>repeat i in start..end:</code> repeats it up to, but excluding, the upper bound.</p>
+      <p>A GAS macro, <code>.macro NAME args</code> ... <code>.endm</code>, is preserved for GNU Assembler. SA does not expand or check its instruction effects. Inside it, use explicit <code>@</code> registers or file-scope variables with fixed physical registers. GAS uses <code>.purgem NAME</code> to remove the definition.</p>
+      <p>Direct branches to visible labels are supported. Indirect <code>br</code> and <code>blr</code> still need contracts for unknown targets, so verified code rejects them. SA assumes no ABI.</p>
+    </section>
+
+    <section id="tools">
+      <h2>7. Use the tools</h2>
+<pre><code>make
+make test
+build/sa main.sa --check --diagnostics=json
+build/sa main.sa --check --report-registers
+build/sa main.sa --check --report-lifetimes
+build/sa main.sa --check --semantic-json result.json
+build/sa main.sa -o main.s --emit-source-map
+make vsix
+</code></pre>
+      <p>Errors identify the file, line, column, and diagnostic code, then suggest what to try next. <code>--diagnostics=json</code> provides the same information for editors. Reports are text by default; add <code>--report-format=json</code> for JSON. Other reports include <code>--report-layout</code>, <code>--report-cfg</code>, <code>--report-instructions</code>, <code>--report-macros</code>, and <code>--report-symbols</code>. <code>--semantic-json</code> gathers the analysis in one document. <code>--source-map</code> or <code>--emit-source-map</code> connects GAS lines to their SA source.</p>
+      <p>The VS Code/VSCodium extension lives in <code>editor/</code>. <code>make vsix</code> creates <code>dist/scoped-assembly.vsix</code> with a transpiler built for the current machine. Its commands are <strong>Preview generated GAS</strong>, <strong>Show lifetimes</strong>, and <strong>Show register allocation</strong>. Open the root <code>main.sa</code> and save included files to see verified physical register assignments. If the whole program cannot be checked, the extension explains why instead of presenting a fragment's guessed assignment as final.</p>
+      <p>Set <code>scopedAssembly.transpilerPath</code> to point to a specific executable. Otherwise, the extension tries the workspace's <code>build/sa</code>, its bundled <code>sa</code>, then <code>sa</code> on <code>PATH</code>. For Make, use <code>make sa-transpile SA_INPUT=main.sa SA_OUTPUT=main.s</code>. For CMake, use <code>sa_add_assembly(target input [output])</code>.</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+.section .text.boot
+.global start
+entry start:
+    reg u64 value @x0 in
+    reg u64 limit @x1 in
+END start
+mrs @x2, @CurrentEL
+mrs @x3, @SCTLR_EL2
+msr @SCTLR_EL2, @x3
+dsb sy
+isb
+movz @x4, #0xabcd, lsl #16
+cmp value, limit -> bounds
+b.lo bounds, lower
+adds @x5, @x5, #1 -> incremented
+b.eq incremented, done
+lower:
+subs @x6, @x6, #1 -> decremented
+b.ne decremented, done
+ands @x7, @x7, @x8 -> masked
+b.eq masked, done
+msr @NZCV, @x9
+mrs @x10, @NZCV
+done:

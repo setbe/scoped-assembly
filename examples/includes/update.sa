@@ -1,0 +1,3 @@
+extern u64 status
+// The parent must have an active u64 named status at the include site.
+add status, status, #1

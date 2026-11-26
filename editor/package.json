@@ -1,0 +1,32 @@
+{
+  "name": "scoped-assembly",
+  "displayName": "Scoped Assembly",
+  "description": "Transpiler-backed editing for Scoped Assembly (.sa)",
+  "version": "0.9.16",
+  "publisher": "scoped-assembly",
+  "engines": { "vscode": "^1.75.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:scoped-assembly", "onCommand:scopedAssembly.previewGas", "onCommand:scopedAssembly.showLifetimes", "onCommand:scopedAssembly.showRegisters"],
+  "contributes": {
+    "languages": [{ "id": "scoped-assembly", "aliases": ["Scoped Assembly", "SA"], "extensions": [".sa"], "configuration": "./language-configuration.json" }],
+    "grammars": [{ "language": "scoped-assembly", "scopeName": "source.scoped-assembly", "path": "./syntaxes/scoped-assembly.tmLanguage.json" }],
+    "snippets": [{ "language": "scoped-assembly", "path": "./snippets/scoped-assembly.code-snippets" }],
+    "commands": [
+      { "command": "scopedAssembly.previewGas", "title": "Scoped Assembly: Preview generated GAS" },
+      { "command": "scopedAssembly.showLifetimes", "title": "Scoped Assembly: Show lifetimes" },
+      { "command": "scopedAssembly.showRegisters", "title": "Scoped Assembly: Show register allocation" }
+    ],
+    "menus": { "editor/context": [
+      { "command": "scopedAssembly.previewGas", "when": "resourceLangId == scoped-assembly", "group": "navigation" },
+      { "command": "scopedAssembly.showLifetimes", "when": "resourceLangId == scoped-assembly", "group": "navigation" },
+      { "command": "scopedAssembly.showRegisters", "when": "resourceLangId == scoped-assembly", "group": "navigation" }
+    ] },
+    "configuration": {
+      "title": "Scoped Assembly",
+      "properties": {
+        "scopedAssembly.transpilerPath": { "type": "string", "default": "", "description": "Path to the SA transpiler. When empty, the extension tries workspace build/sa, its bundled sa, then sa on PATH." },
+        "scopedAssembly.diagnosticDelay": { "type": "number", "default": 250, "minimum": 0, "description": "Delay in milliseconds before checking changed source." }
+      }
+    }
+  }
+}

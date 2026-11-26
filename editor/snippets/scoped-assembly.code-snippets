@@ -1,0 +1,6 @@
+{
+  "Register declaration": { "prefix": "reg", "body": ["reg u64 ${1:name}", "$0"], "description": "Declare a scoped register variable" },
+  "Include": { "prefix": "include", "body": ["#include \"${1:file.sa}\"", "$0"], "description": "Include another SA source file" },
+  "Extern register": { "prefix": "extern", "body": ["extern ${1|u32,u64|} ${2:name}", "$0"], "description": "Declare a register required from the including file" },
+  "Struct": { "prefix": "struct", "body": ["struct ${1:name}:", "    ${2:field}: u64", "END ${1:name}", "$0"], "description": "Declare a compile-time struct" }
+}

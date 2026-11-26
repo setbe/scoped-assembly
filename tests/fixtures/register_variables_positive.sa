@@ -1,0 +1,20 @@
+.section .text.boot
+.global _start
+reserve @x18, @x29, @x30
+entry _start:
+    reg u64 dtb @x19 in
+    reg u64 counter @x20 in
+END _start
+reg u64 address
+reg u64 limit
+reg u64 size
+ldr address, [dtb, #8]
+ldr limit, [dtb, #16]
+sub size, limit, address
+forget address, limit
+reg u64 temporary
+add temporary, size, #4
+rename temporary -> result
+add result.u32, result.u32, #1
+str result, [dtb, #24]
+forget size, result, dtb, counter

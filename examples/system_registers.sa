@@ -1,0 +1,13 @@
+// Check this example with --target-el=el2 when EL2 is your entry contract.
+// __exception_vectors_start is supplied by a linker script.
+.section .text.boot, "ax"
+.global _start
+_start:
+    mrs @x0, @CurrentEL
+    cmp @x0, #8 -> in_el2
+    b.ne in_el2, done
+    adrp @x1, __exception_vectors_start
+    msr @VBAR_EL2, @x1
+    isb
+done:
+    wfi

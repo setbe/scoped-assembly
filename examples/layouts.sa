@@ -1,0 +1,45 @@
+// Struct fields are byte offsets; bitfield fields describe bit positions.
+const u64 PAGE_SIZE = 1 << 14
+
+struct Header:
+    kind: u32
+    payload: u64
+END Header
+
+struct Packet packed align 4:
+    kind: u8
+    values: u16[2] align 2 offset 4
+END Packet
+
+bits Status : u32:
+    ready: 0
+    mode: 4..6
+    mode.ACTIVE = 3
+END Status
+
+assert PAGE_SIZE == 16384
+assert sizeof(Header) == 16
+assert offsetof(Header.payload) == 8
+assert offsetof(Packet.values[1]) == 6
+assert Status.mode.width == 3
+assert Status.mode.ACTIVE.bits == 48
+
+.section .text.boot, "ax"
+.global _start
+_start:
+    ldr @x0, [@x1, Header.payload]
+    tbnz @w2, #Status.ready.shift, ready
+    mov @w3, #Status.mode.ACTIVE.bits
+ready:
+    wfi
+
+.section .rodata
+.balign 8
+header_sizes:
+    .ascii "SA"
+    .asciz "layouts"
+    .byte Status.ready.mask
+    .hword sizeof(Packet)
+    .word sizeof(Header), offsetof(Header.payload)
+    .quad PAGE_SIZE
+    .space 2

@@ -1,0 +1,10 @@
+// Transpile this root file to verify all included contracts together.
+.section .text.boot, "ax"
+.global _start
+reg u64 status @x0
+_start:
+    mov status, #1
+    #include "update.sa"
+    cbnz status, done
+done:
+    wfi

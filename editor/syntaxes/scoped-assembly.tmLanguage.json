@@ -1,0 +1,35 @@
+{
+  "name": "Scoped Assembly",
+  "scopeName": "source.scoped-assembly",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#directive" },
+    { "include": "#label" },
+    { "include": "#keyword" },
+    { "include": "#register" },
+    { "include": "#number" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comment": { "name": "comment.line.double-slash.scoped-assembly", "match": "//.*$" },
+    "string": { "name": "string.quoted.double.scoped-assembly", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.scoped-assembly", "match": "\\\\." }] },
+    "directive": { "patterns": [
+      { "name": "keyword.control.include.scoped-assembly", "match": "^\\s*(#include)\\b" },
+      { "name": "keyword.other.directive.scoped-assembly", "match": "^\\s*\\.[A-Za-z_][A-Za-z0-9_.]*" }
+    ] },
+    "label": { "name": "entity.name.label.scoped-assembly", "match": "^\\s*(?:\\.[A-Za-z_][A-Za-z0-9_.]*|[A-Za-z_][A-Za-z0-9_]*)\\s*(?=:)" },
+    "keyword": { "patterns": [
+      { "name": "keyword.declaration.scoped-assembly", "match": "\\b(?:reg|extern|entry|const|struct|bits|macro|rename|forget|reserve|unreserve|scope|assert|enable|repeat|END|else)\\b" },
+      { "name": "storage.type.scoped-assembly", "match": "\\b(?:u8|u16|u32|u64|i8|i16|i32|i64)\\b" },
+      { "name": "keyword.operator.control.scoped-assembly", "match": "\\b(?:b(?:\\.[A-Za-z]+)?|bl|blr|br|ret|cbz|cbnz|tbz|tbnz)\\b" },
+      { "name": "keyword.other.instruction.scoped-assembly", "match": "^\\s*(?:[A-Za-z][A-Za-z0-9.]*)\\b(?=\\s|$)" }
+    ] },
+    "register": { "patterns": [
+      { "name": "variable.language.register.scoped-assembly", "match": "@(?:[xw](?:[12]?[0-9]|30)|sp|wsp|xzr|wzr)\\b" },
+      { "name": "variable.other.view.scoped-assembly", "match": ":[ui](?:32|64):[A-Za-z_][A-Za-z0-9_]*\\b" }
+    ] },
+    "number": { "name": "constant.numeric.scoped-assembly", "match": "(?<![A-Za-z_])(?:0[xX][0-9A-Fa-f]+|0[bB][01]+|[0-9]+)\\b" },
+    "punctuation": { "name": "punctuation.scoped-assembly", "match": "[{}\\[\\](),:#]" }
+  }
+}

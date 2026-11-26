@@ -1,0 +1,17 @@
+.section .text.boot
+.global start
+entry start:
+    reg u64 condition @x19 in
+END start
+reg u64 total
+add total, @x20, #0
+scope counting:
+    again:
+    add total, total, #1
+    cbnz condition, again
+    reg u64 scratch
+    add scratch, total, #2
+    str scratch, [@sp]
+    forget scratch
+END counting
+str total, [@sp, #8]

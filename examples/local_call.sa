@@ -1,0 +1,18 @@
+// A direct call and its target share one lexical scope.
+.section .text.boot, "ax"
+.global _start
+_start:
+reg u64 first @x0
+reg u64 second @x1
+bl fill_result
+str first, [@sp]
+str second, [@sp, #8]
+b done
+
+fill_result:
+    mov first, #7
+    mov second, #9
+    ret
+
+done:
+    wfi

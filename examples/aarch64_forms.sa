@@ -1,0 +1,26 @@
+// Physical registers make instruction operands explicit.
+// x20 is assumed to point at writable memory when this code runs.
+.section .text.boot, "ax"
+.global _start
+_start:
+    movz @x0, #0x1234
+    movk @x0, #0xabcd, lsl #16
+    movn @x1, #0xff
+    rev @x2, @x0
+    lsl @x2, @x2, #1
+    lsr @x2, @x2, #2
+    ubfx @x3, @x2, #4, #8
+    bic @x4, @x2, @x3
+    tst @x4, #1
+    csel @x5, @x4, @x3, eq
+    ldrb @w6, [@x20]
+    strb @w6, [@x20, #1]
+    ldp @x7, @x8, [@x20, #16]
+    stp @x7, @x8, [@x20, #32]
+    adr @x9, done
+    mrs @x10, @CurrentEL
+    dmb sy
+    isb
+    tbnz @x10, #3, done
+done:
+    wfi

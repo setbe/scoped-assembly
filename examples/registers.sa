@@ -1,0 +1,24 @@
+/* Names describe values;
+   only instructions become GAS. */
+.section .text.boot, "ax"
+.global _start
+reserve @x18, @x29, @x30
+
+entry _start:
+    reg u64 input @x0 in
+END _start
+
+reg u64 result @x1
+reg u64 scratch
+mov scratch, input
+add scratch, scratch, #1
+rename scratch -> incremented
+mov result, incremented
+str :u32:result, [@sp]
+forget incremented, result, input
+
+{
+    reg u64 local
+    mov local, #2
+    str local, [@sp, #8]
+}

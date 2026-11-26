@@ -1,0 +1,18 @@
+// GAS expands this macro after SA has emitted assembly.
+.section .text.boot, "ax"
+.global _start
+_start:
+    b done
+
+.pushsection .text.vectors, "ax"
+.macro VECTOR id
+    mov @w0, #((\id << 8) | 0x23)
+    b done
+    .balign 128
+.endm
+VECTOR 0x22
+.purgem VECTOR
+.popsection
+
+done:
+    wfi

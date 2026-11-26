@@ -1,0 +1,33 @@
+.section .text.boot
+.global _start
+.type _start, %function
+_start:
+    add @x0, @x1, @x2
+    add @x3, @x3, #4096
+    sub @w4, @w4, #7
+    and @x5, @x6, @x7
+    orr @w8, @w9, @w10
+    eor @x11, @x12, @x13
+    ldr @x14, [@x15, #16]
+    str @w16, [@sp, #4]
+    cmp @x0, #4095
+    b.eq done
+    cbz @w4, done
+    cbnz @x3, _start
+done:
+    b done
+.size _start, 52
+.section .rodata
+.balign 8
+.local message
+.weak weak_data
+message:
+    .ascii "A\\n"
+    .asciz "B"
+    .byte 0xff, -1
+    .hword 0x1234
+    .word 0x12345678
+    .quad 0x123456789abcdef0
+    .space 2
+weak_data:
+    .byte 1
