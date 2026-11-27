@@ -236,9 +236,14 @@ std::vector<Statement> parse(const std::vector<Token> &tokens) {
             statements.push_back(std::move(decl));
             continue;
         }
-        if (line[0].kind == TokenKind::identifier && line.size() == 2 && line[1].text == ":") {
+        if (line[0].kind == TokenKind::identifier && line.size() >= 2 && line[1].text == ":" &&
+            line[1].column == line[0].column + line[0].text.size()) {
             statements.push_back({Statement::Kind::label, line[0], line[0].text, {}, {}});
-            continue;
+            if (line.size() == 2) continue;
+            line.erase(line.begin(), line.begin() + 2);
+            if (line[0].text != ".")
+                fail(line[0], "SA_SYNTAX",
+                     "only a GAS directive may follow a label on the same line; otherwise use a new line");
         }
         if (line[0].text == "extern") {
             if (line.size() != 3 || (line[1].text != "u32" && line[1].text != "u64") ||

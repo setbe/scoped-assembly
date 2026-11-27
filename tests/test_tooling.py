@@ -233,7 +233,7 @@ forget value
                 version = subprocess.run([str(executable), "--version"],
                                          capture_output=True, text=True)
                 self.assertEqual(version.returncode, 0, version.stderr)
-                self.assertIn("scoped-asm 0.12.0", version.stdout)
+                self.assertIn("scoped-asm 0.12.1", version.stdout)
 
             result = subprocess.run(command + ["uninstall"], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)

@@ -504,6 +504,10 @@ void directive(const Statement &s) {
         auto v = nonnegative(s.operands[0], false);
         if (v == 0 || v > 65536 || (v & (v - 1)))
             bad(s.operands[0].front(), "alignment must be a power of two from 1 to 65536");
+    } else if (n == ".p2align") {
+        count(s, 1);
+        if (nonnegative(s.operands[0], false) > 16)
+            bad(s.operands[0].front(), ".p2align exponent must be from 0 to 16");
     } else if (n == ".space") {
         count(s, 1);
         auto v = nonnegative(s.operands[0], false);

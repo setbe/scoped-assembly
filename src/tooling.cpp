@@ -438,7 +438,7 @@ std::string diagnostic_text(const Diagnostic &d, std::string_view fallback_path)
 }
 
 std::string source_map_json(const ToolingModel &model) {
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.0")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.1")},
                    {"source", json_string(model.input_path)}, {"output", json_string(model.output_path)},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
@@ -461,7 +461,7 @@ std::string semantic_json(const ToolingModel &model) {
                                              "instructions", "macros", "symbols"};
     std::vector<std::pair<std::string, Json>> report_fields;
     for (const auto &name : sections) report_fields.emplace_back(name, section(model, name));
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.0")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.1")},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
                    {"targetEL", model.target_el < 0 ? "null" : number(model.target_el)},

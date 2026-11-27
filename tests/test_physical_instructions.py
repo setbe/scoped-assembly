@@ -66,6 +66,33 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(gas, "    add x0, x1, x2\n")
 
+    def test_asciz_literal_after_branch_in_instruction_stream(self):
+        source = '''reg u64 message_address @x0
+adr message_address, .Lmessage
+b .Lafter_literal
+.Lmessage: .asciz "Hello, #1"
+.p2align 2
+.Lafter_literal:
+mov message_address, #0
+'''
+        result, gas = self.translate(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('.Lmessage:\n.asciz "Hello, #1"\n.p2align 2\n', gas)
+        self.assertIn('b .Lafter_literal\n', gas)
+        if ASSEMBLER:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = pathlib.Path(tmp) / 'literal.s'
+                path.write_text(gas)
+                assembled = subprocess.run(
+                    [ASSEMBLER, str(path), '-o', str(path.with_suffix('.o'))],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(assembled.returncode, 0, assembled.stderr)
+
+    def test_reachable_embedded_literal_is_rejected(self):
+        self.check_reject('reg u64 address @x0\nmov address, #0\n'
+                          '.Lmessage: .asciz "unsafe fallthrough"\n', 'SA_REQUIRES_CFG')
+
     def test_negative_forms(self):
         cases = [
             ("add x0, @x1, @x2\n", "SA_INVALID_OPERAND"),
@@ -85,6 +112,7 @@ class FeatureTests(unittest.TestCase):
             (".byte 256\n", "SA_INVALID_OPERAND"),
             (".hword 65536\n", "SA_INVALID_OPERAND"),
             (".balign 3\n", "SA_INVALID_OPERAND"),
+            (".p2align 17\n", "SA_INVALID_OPERAND"),
             (".space 1048577\n", "SA_INVALID_OPERAND"),
             (".section text\n", "SA_INVALID_OPERAND"),
             (".type symbol, %unknown\n", "SA_INVALID_OPERAND"),

@@ -122,6 +122,7 @@ public:
             }
         }
         analyze();
+        validate_inline_data();
         validate_unreachable_externs();
         analyze_flags();
         fill_unreachable();
@@ -146,6 +147,7 @@ private:
     std::vector<int> initial_epoch_;
     std::vector<std::map<int, int>> write_epoch_;
     std::vector<int> call_scope_by_node_;
+    std::vector<std::size_t> inline_data_nodes_;
     std::size_t search_budget_ = 1000000;
     std::string *report_ = nullptr;
     AllocationInfo *info_ = nullptr;
@@ -439,9 +441,9 @@ private:
                 } else if ((has_variables || has_named_flags) && stream_started &&
                            (s.name == ".byte" || s.name == ".hword" || s.name == ".word" ||
                             s.name == ".quad" || s.name == ".ascii" || s.name == ".asciz" ||
-                            s.name == ".space" || s.name == ".balign")) {
-                    fail(s.head, "SA_REQUIRES_CFG",
-                         "emitted data inside a register stream need a separate entry contract");
+                            s.name == ".space" || s.name == ".balign" ||
+                            s.name == ".p2align")) {
+                    inline_data_nodes_.push_back(i);
                 }
             }
         }
@@ -968,6 +970,13 @@ private:
                 if (changed && !queued[target]) { queue.push_back(target); queued[target] = true; }
             }
         }
+    }
+
+    void validate_inline_data() const {
+        for (std::size_t index : inline_data_nodes_)
+            if (incoming_[index])
+                fail(nodes_[index].statement.head, "SA_REQUIRES_CFG",
+                     "data is reachable by instruction flow; branch around it before embedding literals");
     }
 
     void analyze_flags() {

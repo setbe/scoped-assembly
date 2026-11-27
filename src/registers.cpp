@@ -100,7 +100,8 @@ public:
                 if (has_variables && (runtime_seen || entry_seen) &&
                     (s.name == ".section" || s.name == ".byte" || s.name == ".hword" ||
                      s.name == ".word" || s.name == ".quad" || s.name == ".ascii" ||
-                     s.name == ".asciz" || s.name == ".space" || s.name == ".balign"))
+                     s.name == ".asciz" || s.name == ".space" || s.name == ".balign" ||
+                     s.name == ".p2align"))
                     fail(s.head, "SA_REQUIRES_CFG",
                          "section changes and data directives cannot appear inside this linear register-variable instruction stream");
                 output_.push_back(s);

@@ -70,7 +70,7 @@ class FeatureTests(unittest.TestCase):
                 transpiler_copy.chmod(0o755)
                 version = subprocess.run([str(transpiler_copy), '--version'], capture_output=True, text=True)
                 self.assertEqual(version.returncode, 0, version.stderr)
-                self.assertIn('scoped-asm 0.12.0', version.stdout)
+                self.assertIn('scoped-asm 0.12.1', version.stdout)
                 package = json.loads(archive.read('extension/package.json'))
                 self.assertEqual(package['contributes']['languages'][0]['id'], 'scoped-assembly')
                 self.assertEqual(package['contributes']['languages'][0]['extensions'], ['.sa', '.sah'])

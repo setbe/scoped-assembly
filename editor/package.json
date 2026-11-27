@@ -2,7 +2,7 @@
   "name": "scoped-assembly",
   "displayName": "Scoped Assembly",
   "description": "Transpiler-backed editing for Scoped Assembly (.sa and .sah)",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "publisher": "scoped-assembly",
   "engines": { "vscode": "^1.75.0" },
   "main": "./extension.js",

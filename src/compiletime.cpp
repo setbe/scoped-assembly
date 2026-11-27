@@ -187,7 +187,7 @@ public:
             } else if (s.kind == Statement::Kind::directive) {
                 const auto &n = s.name;
                 if (n == ".byte" || n == ".hword" || n == ".word" || n == ".quad" ||
-                    n == ".balign" || n == ".space" || n == ".size") {
+                    n == ".balign" || n == ".p2align" || n == ".space" || n == ".size") {
                     const std::size_t start = n == ".size" ? 1 : 0;
                     for (std::size_t i = start; i < s.operands.size(); ++i)
                         s.operands[i] = literal(s.operands[i], 0, false);
