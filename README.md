@@ -14,13 +14,15 @@ GNU Assembler handles the emitted source; assembling and linking are separate.
 The command is `scoped-asm` after installation or `build/scoped-asm` in this
 checkout.
 
-Use `.sah` headers for shared `const`, `struct`, `bits`, and `assert`
+Use `.sah` headers for shared `const`, `struct`, `bits`, `assert`, and SA macro
 declarations. `#include "device.sah"` imports a header once per root program,
 even if several source files include it. Header declarations are available
-throughout that program. The header contributes no text to the generated GAS
-file. A `.sah` file may include other `.sah` files, but it cannot contain
-instructions, labels, registers, directives, or `.sa` includes. Regular
-`.sa` includes insert source at each include site and remain repeatable.
+throughout that program. The header itself contributes no text to the
+generated GAS file; calling one of its SA macros emits the macro's checked
+instructions at that call site. A `.sah` file may include other `.sah` files,
+but it cannot contain standalone instructions, labels, register variables,
+GAS directives, or `.sa` includes. Regular `.sa` includes insert source at
+each include site and remain repeatable.
 
 ```asm
 .section .text.boot, "ax"
@@ -116,7 +118,7 @@ copy at that path. Choose another location with `PREFIX`, for example
 | [aarch64_forms.sa](examples/aarch64_forms.sa) | Memory, bit, shift, system register, and other instruction forms |
 | [system_registers.sa](examples/system_registers.sa) | EL2 system registers and a linker script symbol |
 | [includes/main.sa](examples/includes/main.sa) | `#include` and an included file's `extern` contract |
-| [headers/main.sa](examples/headers/main.sa) | Import-once `.sah` declarations with no header text in GAS |
+| [headers/main.sa](examples/headers/main.sa) | Import-once `.sah` declarations and an SA macro expanded at its call site |
 
 Some examples assume a valid memory address or a linker script symbol. They
 are meant to be transpiled and assembled, not run as standalone firmware.

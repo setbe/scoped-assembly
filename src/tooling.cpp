@@ -371,7 +371,7 @@ static std::string_view diagnostic_help(std::string_view code) {
     if (code == "SA_INCLUDE_OPEN") return "Check the #include path. It is resolved relative to the file containing the directive.";
     if (code == "SA_INCLUDE_CYCLE") return "Remove the include that loads a file already present earlier in this include chain.";
     if (code == "SA_HEADER_INCLUDE") return "A .sah header may include only another .sah header. Move instructions and .sa includes into a .sa source file.";
-    if (code == "SA_HEADER_CONTENT") return "Keep only const, struct, bits, assert, comments, and .sah includes in a .sah header. Put instructions and register variables in a .sa file.";
+    if (code == "SA_HEADER_CONTENT") return "Keep only const, struct, bits, assert, SA macro definitions, comments, and .sah includes in a .sah header. Put instructions outside macros and register variables in a .sa file.";
     if (code == "SA_UNDEFINED_LABEL" || code == "SA_SCOPE_SYMBOL") return "Check the label spelling and scope. A branch cannot jump into a nested scope from outside it.";
     if (code == "SA_SCOPE_ENTRY") return "Move the label outside the nested scope or branch from inside that scope.";
     if (code == "SA_UNSUPPORTED_INSTRUCTION" || code == "SA_UNSUPPORTED_FORM") return "Check the instruction spelling, operand widths and immediate range. SA accepts only the AArch64 forms described in docs/index.html.";
@@ -438,7 +438,7 @@ std::string diagnostic_text(const Diagnostic &d, std::string_view fallback_path)
 }
 
 std::string source_map_json(const ToolingModel &model) {
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.11.0")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.0")},
                    {"source", json_string(model.input_path)}, {"output", json_string(model.output_path)},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
@@ -461,7 +461,7 @@ std::string semantic_json(const ToolingModel &model) {
                                              "instructions", "macros", "symbols"};
     std::vector<std::pair<std::string, Json>> report_fields;
     for (const auto &name : sections) report_fields.emplace_back(name, section(model, name));
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.11.0")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.0")},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
                    {"targetEL", model.target_el < 0 ? "null" : number(model.target_el)},

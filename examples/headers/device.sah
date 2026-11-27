@@ -1,4 +1,4 @@
-// A header contributes only compile-time information.
+// A header contributes compile-time declarations, including SA macros.
 const DEVICE_BASE = 0x1000
 
 struct Device:
@@ -12,3 +12,7 @@ bits DeviceStatus : u32:
 END DeviceStatus
 
 assert offsetof(Device.data) == 4
+
+macro read_device_data(address, destination):
+    ldr destination, [address, Device.data]
+END read_device_data

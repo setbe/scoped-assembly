@@ -123,9 +123,10 @@ std::vector<Token> expand_includes(const std::vector<Token> &tokens,
         if (statement.kind != Statement::Kind::const_decl &&
             statement.kind != Statement::Kind::struct_decl &&
             statement.kind != Statement::Kind::bits_decl &&
-            statement.kind != Statement::Kind::assert_decl)
+            statement.kind != Statement::Kind::assert_decl &&
+            statement.kind != Statement::Kind::macro_decl)
             fail(statement.head, "SA_HEADER_CONTENT",
-                 ".sah files may contain only const, struct, bits, assert, comments, and .sah includes");
+                 ".sah files may contain only const, struct, bits, assert, SA macro definitions, comments, and .sah includes");
     }
     header_tokens.insert(header_tokens.end(), std::make_move_iterator(program_tokens.begin()),
                          std::make_move_iterator(program_tokens.end()));

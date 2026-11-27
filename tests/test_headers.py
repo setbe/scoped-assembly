@@ -80,13 +80,66 @@ mov @w1, #LIMIT
         self.assertEqual(gas, "    mov w0, #7\n    mov w1, #7\n")
 
     def test_header_can_be_checked_and_emits_empty_gas(self):
-        files = {"device.sah": "const VALUE = 9\nassert VALUE == 9\n"}
+        files = {"device.sah": '''const VALUE = 9
+assert VALUE == 9
+macro put_value(destination):
+    mov destination, #VALUE
+END put_value
+'''}
         result, gas, _ = self.run_tree(files, "device.sah", check=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIsNone(gas)
         result, gas, _ = self.run_tree(files, "device.sah")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(gas, "")
+
+    def test_sa_macro_from_header_expands_only_at_call_sites(self):
+        files = {
+            "main.sa": '''reg u64 counter @x0
+mov counter, #0
+increment(counter)
+#include "macros.sah"
+#include "./macros.sah"
+increment(counter)
+''',
+            "macros.sah": '''macro increment(target):
+    reg u64 step
+    mov step, #1
+    add target, target, step
+END increment
+''',
+        }
+        result, gas, _ = self.run_tree(files)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(gas.count("    add x0, x0, "), 2)
+        self.assertEqual(gas.count("    mov x0, #0"), 1)
+        self.assertNotIn("macro", gas)
+        self.assertNotIn("END", gas)
+        self.assertNotIn("increment", gas)
+
+    def test_distinct_headers_cannot_redeclare_the_same_macro(self):
+        definition = "macro clear(destination):\n    mov destination, #0\nEND clear\n"
+        result, gas, _ = self.run_tree({
+            "main.sa": '#include "a.sah"\n#include "b.sah"\n',
+            "a.sah": definition,
+            "b.sah": definition,
+        })
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIsNone(gas)
+        self.assertIn("SA_MACRO_REDECLARED", result.stderr)
+
+    def test_header_macro_instructions_are_checked_when_called(self):
+        result, gas, _ = self.run_tree({
+            "main.sa": '#include "bad.sah"\ninvalid(@w0)\n',
+            "bad.sah": '''macro invalid(destination):
+    frobnicate destination
+END invalid
+''',
+        })
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIsNone(gas)
+        self.assertIn("SA_UNSUPPORTED_INSTRUCTION", result.stderr)
+        self.assertIn("bad.sah", result.stderr)
 
     def test_sa_includes_remain_textual_and_repeated(self):
         files = {

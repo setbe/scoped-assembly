@@ -40,7 +40,7 @@
           <tr><td>End or rename a variable</td><td><code>forget address</code> or <code>rename address -&gt; end_address</code></td></tr>
           <tr><td>End all local lifetimes</td><td>Put <code>{</code> and <code>}</code> on their own lines</td></tr>
           <tr><td>Include another SA file</td><td><code>#include "child.sa"</code></td></tr>
-          <tr><td>Import shared compile-time declarations</td><td><code>#include "device.sah"</code> once per program</td></tr>
+          <tr><td>Import shared declarations and SA macros</td><td><code>#include "device.sah"</code> once per program</td></tr>
           <tr><td>Use a parent file's register variable</td><td>Put <code>extern u64 error_code</code> at the start of the included file</td></tr>
           <tr><td>Call a local subroutine</td><td><code>bl foo</code>, then <code>foo:</code> ... <code>ret</code> in the same scope</td></tr>
           <tr><td>Describe fields</td><td><code>struct Header:</code> for byte offsets, <code>bits Flags : u32:</code> for bits</td></tr>
@@ -133,16 +133,19 @@ bits DeviceStatus : u32:
     ready: 0
 END DeviceStatus
 assert offsetof(Device.status) == 0
+macro read_status(address, destination):
+    ldr destination, [address, Device.status]
+END read_status
 
 // main.sa
 #include "device.sah"
 #include "./device.sah"  // Same file: imported once
 mov @x0, #DEVICE_BASE
-ldr @w1, [@x0, Device.status]
+read_status(@x0, @w1)
 tbz @w1, #DeviceStatus.ready.shift, wait_ready
 wait_ready:
 </code></pre>
-      <p>A <code>.sah</code> header contains only <code>const</code>, <code>struct</code>, <code>bits</code>, <code>assert</code>, comments, and includes of other <code>.sah</code> headers. It cannot contain instructions, labels, register variables, GAS directives or macros, or <code>.sa</code> includes. Each header is imported once for the whole root program, even through multiple include paths. Its declarations are available throughout that program, including before the include line or outside its braces. No header line appears in the generated GAS file. Check a header alone with <code>build/scoped-asm device.sah --check</code>.</p>
+      <p>A <code>.sah</code> header contains only <code>const</code>, <code>struct</code>, <code>bits</code>, <code>assert</code>, SA macro definitions, comments, and includes of other <code>.sah</code> headers. Standalone instructions, labels, register variables, GAS directives and macros, and <code>.sa</code> includes are not allowed. Each header is imported once for the whole root program, even through multiple include paths. Its declarations and SA macros are available throughout that program, including before the include line or outside its braces. The header definition is never copied to GAS; a call to an SA macro emits its checked instructions at the call site. Check a header alone with <code>build/scoped-asm device.sah --check</code>.</p>
       <p>Check an included file alone with <code>build/scoped-asm handlers.sa --check --fragment</code>. This helps the editor, but actual physical register assignments come from checking the whole tree starting at <code>main.sa</code>. Names beginning with two underscores, such as <code>__kernel_start</code>, are reserved for linker script symbols and cannot be declared as SA register variables.</p>
     </section>
 
@@ -175,7 +178,7 @@ tbnz @w0, #Flags.busy.shift, .Lbusy
       <p>Recognized instructions include <code>mov</code>, <code>movz</code>, <code>movk</code>, <code>movn</code>, <code>add</code>, <code>adds</code>, <code>sub</code>, <code>subs</code>, <code>and</code>, <code>ands</code>, <code>orr</code>, <code>eor</code>, <code>bic</code>, <code>cmp</code>, <code>tst</code>, <code>rev</code>, <code>lsl</code>, <code>lsr</code>, <code>ubfx</code>, <code>adr</code>, <code>adrp</code>, <code>ldr</code>, <code>str</code>, <code>ldrb</code>, <code>strb</code>, <code>ldp</code>, <code>stp</code>, <code>csel</code>, <code>mrs</code>, <code>msr</code>, <code>isb</code>, <code>dsb</code>, <code>dmb</code>, <code>wfi</code>, <code>b</code>, <code>b.cond</code>, <code>bl</code>, <code>ret</code>, <code>cbz</code>, <code>cbnz</code>, <code>tbz</code>, and <code>tbnz</code>. SA checks specific operand forms, widths, and immediate ranges; it does not support every form of every listed instruction.</p>
       <p>Supported GAS directives include <code>.section</code>, <code>.pushsection</code>, <code>.popsection</code>, <code>.global</code>, <code>.local</code>, <code>.weak</code>, <code>.type</code>, <code>.size</code>, <code>.balign</code>, <code>.byte</code>, <code>.hword</code>, <code>.word</code>, <code>.quad</code>, <code>.ascii</code>, <code>.asciz</code> and <code>.space</code>. System register names in <code>mrs</code> and <code>msr</code> also start with <code>@</code>, for example <code>@CurrentEL</code> or <code>@VBAR_EL2</code>. An SA variable may not have a system register's name, regardless of letter case.</p>
       <h3>Two kinds of macros</h3>
-      <p>An SA macro, <code>macro name(args): ... END name</code>, expands before instruction checking. Each invocation gets fresh local names. <code>enable if expression:</code> selects source code, and <code>repeat i in start..end:</code> repeats it up to, but excluding, the upper bound.</p>
+      <p>An SA macro, <code>macro name(args): ... END name</code>, expands before instruction checking. Each invocation gets fresh local names. SA macro definitions can live in <code>.sa</code> or <code>.sah</code> files; in a header, they add nothing to GAS until called. <code>enable if expression:</code> selects source code, and <code>repeat i in start..end:</code> repeats it up to, but excluding, the upper bound.</p>
       <p>A GAS macro, <code>.macro NAME args</code> ... <code>.endm</code>, is preserved for GNU Assembler. SA does not expand or check its instruction effects. Inside it, use explicit <code>@</code> registers or file-scope variables with fixed physical registers. GAS uses <code>.purgem NAME</code> to remove the definition.</p>
       <p>Direct branches to visible labels are supported. Indirect <code>br</code> and <code>blr</code> still need contracts for unknown targets, so verified code rejects them. SA assumes no ABI.</p>
     </section>
