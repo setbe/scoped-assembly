@@ -378,7 +378,7 @@ static std::string_view diagnostic_help(std::string_view code) {
     if (code == "SA_OPERAND_COUNT") return "Compare this instruction with a supported example in docs/index.html and check its commas and operands.";
     if (code == "SA_FIXED_CONFLICT" || code == "SA_FIXED_CLOBBER") return "Two live values cannot own the same physical register. Change the fixed binding or end one lifetime with forget.";
     if (code == "SA_ALLOCATION_IMPOSSIBLE" || code == "SA_OPERAND_CONFLICT") return "Reduce values that are live together, remove a reserve, or choose a different fixed register. SA does not insert moves or spills.";
-    if (code == "SA_ALLOCATION_BUDGET") return "Try a larger --allocation-budget. This error does not prove that the program needs more physical registers.";
+    if (code == "SA_ALLOCATION_BUDGET") return "Allocation analysis reached a limit; this does not prove a physical-register shortage. --allocation-budget raises only the exact-search limit, not the CFG-state limit.";
     if (code == "SA_FLAGS_UNDEFINED" || code == "SA_FLAGS_CLOBBER") return "Produce the named flags with cmp, adds, subs, ands or tst on every incoming path, without replacing NZCV before the branch.";
     if (code == "SA_SYSTEM_REGISTER_NAME") return "Register variable names cannot match AArch64 system register names, regardless of letter case. Choose another name.";
     if (code == "SA_RESERVED_NAME") return "Names beginning with __ belong to linker script symbols. Use another name for an SA variable.";
@@ -438,7 +438,7 @@ std::string diagnostic_text(const Diagnostic &d, std::string_view fallback_path)
 }
 
 std::string source_map_json(const ToolingModel &model) {
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.1")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.2")},
                    {"source", json_string(model.input_path)}, {"output", json_string(model.output_path)},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
@@ -461,7 +461,7 @@ std::string semantic_json(const ToolingModel &model) {
                                              "instructions", "macros", "symbols"};
     std::vector<std::pair<std::string, Json>> report_fields;
     for (const auto &name : sections) report_fields.emplace_back(name, section(model, name));
-    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.1")},
+    return object({{"schemaVersion", number(2)}, {"transpiler", json_string("scoped-asm 0.12.2")},
                    {"target", json_string("aarch64")},
                    {"analysisMode", json_string(model.allocation.cfg.empty() ? "linear" : "cfg")},
                    {"targetEL", model.target_el < 0 ? "null" : number(model.target_el)},

@@ -1102,6 +1102,30 @@ private:
             std::vector<int> successors;
             std::set<int> uses, defs;
         };
+        // A reaching value matters only while some future instruction can read
+        // it before the next definition. Macro calls that write long-lived
+        // variables must not distinguish paths after those values become dead.
+        std::vector<std::set<int>> needed_in(nodes_.size());
+        bool needed_changed = true;
+        while (needed_changed) {
+            needed_changed = false;
+            for (std::size_t i = nodes_.size(); i-- > 0;) {
+                if (!incoming_[i]) continue;
+                std::set<int> out;
+                for (int target : nodes_[i].successors)
+                    if (incoming_[target])
+                        out.insert(needed_in[target].begin(), needed_in[target].end());
+                std::set<int> in = nodes_[i].uses;
+                for (int v : out)
+                    if (!nodes_[i].defs.contains(v) && !nodes_[i].kills.contains(v) &&
+                        nodes_[i].variable != v)
+                        in.insert(v);
+                if (in != needed_in[i]) {
+                    needed_in[i] = std::move(in);
+                    needed_changed = true;
+                }
+            }
+        }
         std::vector<Path> paths;
         std::map<std::pair<int, std::vector<int>>, int> known;
         std::deque<int> queue;
@@ -1168,7 +1192,7 @@ private:
                 if (!incoming_[target]) continue;
                 auto next = values;
                 for (int v = 0; v < variable_count; ++v)
-                    if (!active[target][v]) next[v] = -1;
+                    if (!active[target][v] || !needed_in[target].contains(v)) next[v] = -1;
                 int successor = add_path(target, std::move(next));
                 paths[path].successors.push_back(successor);
             }

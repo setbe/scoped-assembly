@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ScopedAssembly VERSION 0.12.1 LANGUAGES CXX)
+project(ScopedAssembly VERSION 0.12.2 LANGUAGES CXX)
 
 add_executable(scoped-asm
     src/main.cpp

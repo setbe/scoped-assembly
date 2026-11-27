@@ -117,6 +117,27 @@ END increment
         self.assertNotIn("END", gas)
         self.assertNotIn("increment", gas)
 
+    def test_header_macro_calls_do_not_keep_dead_values_in_allocation_states(self):
+        files = {
+            "main.sa": '#include "choices.sah"\n' +
+                ''.join(f'reg u64 result_{i}\n' for i in range(18)) +
+                ''.join(f'choose(result_{i})\n' for i in range(18)),
+            "choices.sah": '''macro choose(destination):
+    cbz @x0, alternate
+    mov destination, #1
+    b done
+    alternate:
+    mov destination, #2
+    done:
+END choose
+''',
+        }
+        result, gas, _ = self.run_tree(files)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(gas.count('    mov '), 36)
+        self.assertNotIn('mov x2,', gas)
+        self.assertNotIn('macro choose', gas)
+
     def test_distinct_headers_cannot_redeclare_the_same_macro(self):
         definition = "macro clear(destination):\n    mov destination, #0\nEND clear\n"
         result, gas, _ = self.run_tree({

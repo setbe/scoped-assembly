@@ -59,7 +59,7 @@ Options options(int argc, char **argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help" || arg == "-h") { usage(std::cout); std::exit(0); }
-        if (arg == "--version") { std::cout << "scoped-asm 0.12.1 - Scoped Assembly transpiler\n"; std::exit(0); }
+        if (arg == "--version") { std::cout << "scoped-asm 0.12.2 - Scoped Assembly transpiler\n"; std::exit(0); }
         if (arg == "--check") { out.check = true; continue; }
         if (arg == "--source-stdin") { out.source_stdin = true; continue; }
         if (arg == "--fragment") { out.fragment = true; continue; }
